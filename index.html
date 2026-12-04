@@ -9170,7 +9170,7 @@ function parseCSV(text){
   return out;
 }
 
-function cleanNum(s){ return parseInt((s||'').replace(/[$,]/g,''))||0; }
+function cleanNum(s){ return Math.round(parseFloat((s||'').replace(/[$,]/g,'')))||0; }
 
 function vtgLabel(yr){
   if(!yr||yr===0) return 'N/A';
