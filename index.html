@@ -9239,7 +9239,7 @@ function fetchLiveSheet(onDone){
       var iName=col('Property Name'), iAddr=col('Property Address');
       var iSm=col('Submarket Name'), iCity=col('Property City');
       var iYr=col('Year Built'), iUnits=col('Number of Units');
-      var iPpu=col('Price Per Unit'), iPrice=col('Sale Price');
+      var iPpu=col('Price Per Unit'), iPrice=col('Sale Price')>=0?col('Sale Price'):col('Price');
       var iBuyer=col('Buyer (True) Company'), iSeller=col('Seller (True) Company');
       var iDate=col('Sale Date'), iBroker=col('Listing Broker Company');
       var iLat=col('Latitude'), iLng=col('Longitude');
@@ -9259,7 +9259,6 @@ function fetchLiveSheet(onDone){
         var units=cleanNum(r[iUnits]);
         var ppu=cleanNum(r[iPpu]);
         var price=cleanNum(r[iPrice]);
-        if(i===1) console.log('[DEBUG] iPrice='+iPrice+' raw='+JSON.stringify(r[iPrice])+' parsed='+price+' iPpu='+iPpu+' rawPpu='+JSON.stringify(r[iPpu]));
         var buyer=(r[iBuyer]||'').trim();
         var seller=(r[iSeller]||'').trim();
         var lat=iLat>=0?parseFloat(r[iLat])||0:0;
