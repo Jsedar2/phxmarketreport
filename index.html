@@ -6903,13 +6903,14 @@ function vtgCompTiers(subjectTier){
   return [4,5];
 }
 
+function compDateKey(d){ var x=d?new Date(d):null; return (x&&!isNaN(x))?(x.getFullYear()+'-'+(x.getMonth()+1)):String(d||''); }
 function findComps(lat,lng,vintage,units,sm,maxN){
   maxN=maxN||10;
   var cutoff=new Date(); cutoff.setMonth(cutoff.getMonth()-24); // 24-month window
   var subjectTier=vtgTier(vintage);
   var acceptedTiers=vtgCompTiers(subjectTier);
-  var unitsLo=units>0?units*0.70:0;
-  var unitsHi=units>0?units*1.30:999999;
+  var unitsLo=units>0?units*0.35:0;   // ±65% unit-count band
+  var unitsHi=units>0?units*1.65:999999;
   var candidates=[];
   var seenKey={};
 
@@ -6925,9 +6926,9 @@ function findComps(lat,lng,vintage,units,sm,maxN){
     // vintage filter: accepted tiers per broker logic
     var cTier=vtgTier(c[4]);
     if(vintage>0 && acceptedTiers.indexOf(cTier)<0) continue;
-    // unit count filter: within ±30%
+    // unit count filter: within ±65%
     if(units>0 && c[5]>0 && (c[5]<unitsLo||c[5]>unitsHi)) continue;
-    var key=(c[2]||'').toLowerCase().replace(/[^a-z0-9]/g,'')+'_'+c[7];
+    var key=(c[2]||'').toLowerCase().replace(/[^a-z0-9]/g,'')+'_'+compDateKey(c[7]);
     if(seenKey[key]) continue; seenKey[key]=true;
     candidates.push({prop:c[2]||'—',sm:c[3]||sm,yrBuilt:c[4]||0,units:c[5]||0,ppu:c[6]||0,date:c[7]||'—',buyer:c[9]||'—',dist:dist});
   }
@@ -6945,7 +6946,7 @@ function findComps(lat,lng,vintage,units,sm,maxN){
     if(units>0 && t[4]>0 && (t[4]<unitsLo||t[4]>unitsHi)) continue;
     // submarket match required since we have no coordinates
     if(!sm || (t[1]||'').toLowerCase().indexOf(sm.toLowerCase())<0) continue;
-    var key2=(t[0]||'').toLowerCase().replace(/[^a-z0-9]/g,'')+'_'+t[10];
+    var key2=(t[0]||'').toLowerCase().replace(/[^a-z0-9]/g,'')+'_'+compDateKey(t[10]);
     if(seenKey[key2]) continue; seenKey[key2]=true;
     candidates.push({prop:t[0]||'—',sm:t[1]||'—',yrBuilt:t[2]||0,units:t[4]||0,ppu:t[5]||0,date:t[10]||'—',buyer:t[6]||'—',dist:null});
   }
@@ -6961,7 +6962,7 @@ function findComps(lat,lng,vintage,units,sm,maxN){
     var rTier=vtgTier(r.yr);
     if(vintage>0 && acceptedTiers.indexOf(rTier)<0) continue;
     if(units>0 && r.units>0 && (r.units<unitsLo||r.units>unitsHi)) continue;
-    var key3=(r.prop||'').toLowerCase().replace(/[^a-z0-9]/g,'')+'_'+r.date;
+    var key3=(r.prop||'').toLowerCase().replace(/[^a-z0-9]/g,'')+'_'+compDateKey(r.date);
     if(seenKey[key3]) continue; seenKey[key3]=true;
     candidates.push({prop:r.prop||'—',sm:r.sm||'—',yrBuilt:r.yr||0,units:r.units||0,ppu:r.ppu||0,date:r.date||'—',buyer:r.buyer||'—',dist:dist3});
   }
@@ -7000,7 +7001,7 @@ function showCompsFor(lat,lng,propName,vintage,units,sm){
       +'<span><strong style="color:#0D2B45">Avg PPU</strong><br><span style="font-size:16px;font-weight:700;color:#0F6E56">$'+avg.toLocaleString()+'</span></span>'
       +'<span><strong style="color:#0D2B45">Median PPU</strong><br><span style="font-size:16px;font-weight:700;color:#185FA5">$'+median.toLocaleString()+'</span></span>'
       +'<span><strong style="color:#0D2B45">Range</strong><br><span style="font-size:13px;font-weight:600;color:#444">$'+minP.toLocaleString()+' \u2013 $'+maxP.toLocaleString()+'</span></span>'
-      +'<span style="margin-left:auto;text-align:right;color:#666;font-size:11px;line-height:1.6">'+results.length+' comp'+(results.length!==1?'s':'')+distStr+'<br>Last 24 months \u00b7 \u22645 mi \u00b7 same/older vintage \u00b7 \u00b130% units</span>'
+      +'<span style="margin-left:auto;text-align:right;color:#666;font-size:11px;line-height:1.6">'+results.length+' comp'+(results.length!==1?'s':'')+distStr+'<br>Last 24 months \u00b7 \u22645 mi \u00b7 same/older vintage \u00b7 \u00b165% units</span>'
       +'</div>';
     h+='<table style="font-size:11px;width:100%;border-collapse:collapse"><thead><tr style="background:#f0f2f5">'
       +'<th style="text-align:left;padding:5px 6px;font-weight:600">Property</th>'
