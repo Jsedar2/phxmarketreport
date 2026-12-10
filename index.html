@@ -1951,6 +1951,9 @@
   <div id="luNote" class="callout"></div>
   <div class="subsection-title">Stage 1 &mdash; Under construction / pre-leasing</div>
   <div style="overflow-x:auto"><table id="luPre"><thead><tr><th>Property</th><th>Submarket</th><th>Developer</th><th>Units</th><th>Rent-up start</th><th>Forecast complete</th><th>Pre-leased</th><th>Pre-lease %</th><th>Abs. / mo</th><th>To reach target</th><th>Status</th></tr></thead><tbody></tbody></table></div>
+  <div class="subsection-title">Pipeline lease-ups with no Yardi data</div>
+  <div class="callout" style="margin-top:0">These properties are marked Lease-Up in the MMG Q3 2026 pipeline report (Pipeline tab) but do not appear in the Yardi occupancy or property files, so there is no occupancy or pre-lease figure to track. Units and delivery date are from the MMG report.</div>
+  <div style="overflow-x:auto"><table id="luNoData"><thead><tr><th>Property</th><th>City</th><th>Units</th><th>MMG delivery</th><th>Status</th></tr></thead><tbody></tbody></table></div>
 </div>
 <div id="pipeline" class="tab-panel">
   <div class="section-label">Active construction &amp; lease-up inventory</div>
@@ -10256,6 +10259,13 @@ function renderLU(){
     var tg=!has?'&mdash;':(p.pp>=stab?'&mdash;':(mo?('~'+mo+' mo ('+need+' units)'):need+' units, no pace data'));
     ph+='<tr><td class="bold">'+p.n+'</td><td>'+p.s+'</td><td>'+(p.dv||'&mdash;')+'</td><td>'+p.u+'</td><td>'+luYM(p.ru)+'</td><td>'+luYM(p.cd)+'</td><td>'+(has?p.pu:'&mdash;')+'</td><td class="bold">'+(has?p.pp.toFixed(1)+'%':'&mdash;')+'</td><td>'+(p.ab||'&mdash;')+'</td><td>'+tg+'</td><td><span class="badge '+st[0]+'">'+st[1]+'</span></td></tr>';});
   document.querySelector('#luPre tbody').innerHTML=ph;
+  var nz=function(s){return s.toLowerCase().replace(/[\u00ea\u00e9]/g,'e').replace(/\b(the|at|of)\b/g,'').replace(/[^a-z0-9]/g,'');};
+  var alias={sonitagoodyear:'sonita',lanailiving:'lanai',silomorrisonranch:'silo'},have={};
+  LU.rows.forEach(function(r){have[nz(r.n)]=1;});LU.pre.forEach(function(r){have[nz(r.n)]=1;});
+  var nd='',ndc=0;
+  PIPE_DATA.forEach(function(r){if(r[3]!=='Lease-Up')return;var k=nz(r[0]);k=alias[k]||k;if(have[k])return;ndc++;
+    nd+='<tr><td class="bold">'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td>'+r[4]+'</td><td><span class="badge badge-purple">No Yardi data</span></td></tr>';});
+  document.querySelector('#luNoData tbody').innerHTML=nd||'<tr><td colspan="5">None.</td></tr>';
 }
 </script>
 </body>
