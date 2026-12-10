@@ -6903,13 +6903,16 @@ function vtgCompTiers(subjectTier){
   return [4,5];
 }
 
-var _compCoordIdx=null;
+var _compCoordIdx=null,_compCoordKey='';
 function compCoordIdx(){
-  if(_compCoordIdx) return _compCoordIdx;
-  _compCoordIdx={};
-  for(var i=0;i<COMPS.length;i++){ var c=COMPS[i]; if(!c[0]||!c[1]) continue;
-    var k=(c[2]||'').toLowerCase().replace(/[^a-z0-9]/g,''); if(k&&!_compCoordIdx[k]) _compCoordIdx[k]=[c[0],c[1]]; }
-  return _compCoordIdx;
+  var key=COMPS.length+'_'+((typeof SIMAP!=='undefined')?SIMAP.length:0)+'_'+LIVE_ROWS.length;
+  if(_compCoordIdx && _compCoordKey===key) return _compCoordIdx;
+  var idx={}, nk=function(n){return (n||'').toLowerCase().replace(/[^a-z0-9]/g,'');};
+  // priority: live sheet, then COMPS map data, then Sales Info map (SIMAP)
+  for(var a=0;a<LIVE_ROWS.length;a++){ var r=LIVE_ROWS[a]; var k=nk(r.prop); if(k&&r.lat&&r.lng&&!idx[k]) idx[k]=[parseFloat(r.lat),parseFloat(r.lng)]; }
+  for(var b=0;b<COMPS.length;b++){ var c=COMPS[b]; if(!c[0]||!c[1]) continue; var k2=nk(c[2]); if(k2&&!idx[k2]) idx[k2]=[c[0],c[1]]; }
+  if(typeof SIMAP!=='undefined'){ for(var d=0;d<SIMAP.length;d++){ var m=SIMAP[d]; if(!m||!m.d||!m.la||!m.ln) continue; var k3=nk(m.d[0]); if(k3&&!idx[k3]) idx[k3]=[m.la,m.ln]; } }
+  _compCoordIdx=idx; _compCoordKey=key; return idx;
 }
 function compDateKey(d){ var x=d?new Date(d):null; return (x&&!isNaN(x))?(x.getFullYear()+'-'+(x.getMonth()+1)):String(d||''); }
 function findComps(lat,lng,vintage,units,sm,maxN){
