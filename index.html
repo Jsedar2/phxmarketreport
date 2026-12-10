@@ -6903,6 +6903,14 @@ function vtgCompTiers(subjectTier){
   return [4,5];
 }
 
+var _compCoordIdx=null;
+function compCoordIdx(){
+  if(_compCoordIdx) return _compCoordIdx;
+  _compCoordIdx={};
+  for(var i=0;i<COMPS.length;i++){ var c=COMPS[i]; if(!c[0]||!c[1]) continue;
+    var k=(c[2]||'').toLowerCase().replace(/[^a-z0-9]/g,''); if(k&&!_compCoordIdx[k]) _compCoordIdx[k]=[c[0],c[1]]; }
+  return _compCoordIdx;
+}
 function compDateKey(d){ var x=d?new Date(d):null; return (x&&!isNaN(x))?(x.getFullYear()+'-'+(x.getMonth()+1)):String(d||''); }
 function findComps(lat,lng,vintage,units,sm,maxN){
   maxN=maxN||10;
@@ -6944,11 +6952,17 @@ function findComps(lat,lng,vintage,units,sm,maxN){
     if(vintage>0 && acceptedTiers.indexOf(tTier)<0) continue;
     // unit count filter
     if(units>0 && t[4]>0 && (t[4]<unitsLo||t[4]>unitsHi)) continue;
-    // submarket match required since we have no coordinates
-    if(!sm || (t[1]||'').toLowerCase().indexOf(sm.toLowerCase())<0) continue;
-    var key2=(t[0]||'').toLowerCase().replace(/[^a-z0-9]/g,'')+'_'+compDateKey(t[10]);
+    // TXNS rows carry no lat/lng: borrow coordinates from the same property in COMPS (map data)
+    var tn=(t[0]||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+    var tc=compCoordIdx()[tn];
+    var tdist=null;
+    if(tc){
+      tdist=distMiles(lat,lng,tc[0],tc[1]);
+      if(tdist<0.02||tdist>5) continue;
+    } else if(!sm || (t[1]||'').toLowerCase().indexOf(sm.toLowerCase())<0) continue; // no coords anywhere: city match fallback
+    var key2=tn+'_'+compDateKey(t[10]);
     if(seenKey[key2]) continue; seenKey[key2]=true;
-    candidates.push({prop:t[0]||'—',sm:t[1]||'—',yrBuilt:t[2]||0,units:t[4]||0,ppu:t[5]||0,date:t[10]||'—',buyer:t[6]||'—',dist:null});
+    candidates.push({prop:t[0]||'—',sm:t[1]||'—',yrBuilt:t[2]||0,units:t[4]||0,ppu:t[5]||0,date:t[10]||'—',buyer:t[6]||'—',dist:tdist});
   }
 
   // ── Source 3: LIVE_ROWS from Google Sheet (have lat/lng) ──
