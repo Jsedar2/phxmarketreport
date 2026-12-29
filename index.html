@@ -1561,7 +1561,7 @@
     <div style="font-size:10px;color:var(--gray3);font-style:italic">Click any point for property details &middot; condos/no-owner excluded</div>
   </div>
   <div class="section-title">Full MSA Inventory &mdash; Every Apartment Community Mapped</div>
-  <details id="chgBox" open style="margin:0 0 12px;border:1px solid var(--gray2);border-radius:8px;background:#fff;padding:8px 12px"><summary style="cursor:pointer;font-size:13px;font-weight:700;color:var(--navy)">What changed <span id="chgCount" style="font-weight:400;font-size:11px;color:var(--gray3)"></span></summary><div id="chgBody" style="margin-top:8px"></div></details>
+
 
   <!-- SUMMARY STAT ROW -->
   <div class="pbj-stat-row" id="msaStatRow" style="grid-template-columns:repeat(8,1fr)">
@@ -1670,22 +1670,6 @@
     <strong>How to use this map</strong>
     Each dot is an apartment community (100+ units) in the Phoenix MSA, colored by decade built and sized by unit count. <strong>Click any dot</strong> to see the property name, address, submarket, year built, unit count, current owner, and last sale info. Use the search box to find a property, address, or owner, the era/size filters to narrow, and the layer control (top-right) to toggle satellite/street. Properties without a recorded owner (typically condos) are excluded.
   </div>
-
-  <!-- OPPORTUNITY RANKING -->
-  <div class="subsection-title" id="oppAnchor" style="margin-top:24px;color:#B91C1C">Opportunity Ranking &mdash; Who to Call First</div>
-  <div id="asofOpp"></div>
-  <div class="callout" style="margin-top:0">Each property gets points for distress, loan maturity, how long it has been held, a slow lease-up, and heavy new supply nearby. Click a row to find it on the map. <details style="display:inline"><summary style="cursor:pointer;color:#185FA5;font-weight:600">How the score works</summary>
-    <div style="font-size:11px;margin-top:6px;line-height:1.6"><b>Distress:</b> REO 35, notice of acceleration 30, in arrears 25, watch list 15; plus 10 if DSCR is below 1.0x (5 if below 1.2x) and 5 if LTV is above 75%. <b>Loan maturity:</b> within 12 months 25, 24 months 18, 36 months 10, 60 months 4. <b>Hold period</b> (CoStar last sale): 7+ years 10, 5+ years 6, 3+ years 3. <b>Slow lease-up</b> (tracker, 12+ months after delivery and still below the stabilization %): 10. <b>New supply:</b> 1,500+ pipeline units within 1.5 miles 8, 750+ units 4. Capped at 100. These weights are my judgment, not fitted to past outcomes, so use the score to sort a list, not to predict a sale. Missing data scores zero, so a property with no Yardi loan or distress record can only score on hold period, lease-up and supply.</div></details></div>
-  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0">
-    <select id="oppMode" onchange="oppRender()"><option value="">All scored properties</option><option value="dist">Distressed only</option><option value="mat">Loan matures within 24 mo</option><option value="both">Distressed and loan within 36 mo</option></select>
-    <label style="font-size:12px">Min units <select id="oppMinU" onchange="oppRender()"><option value="0">any</option><option value="150">150</option><option value="250">250</option><option value="350">350</option></select></label>
-    <label style="font-size:12px">Min score <select id="oppMinS" onchange="oppRender()"><option value="0">any</option><option value="20">20</option><option value="40">40</option><option value="60">60</option></select></label>
-    <button onclick="oppCsv()" style="font-size:11px;padding:5px 12px;border:1px solid #B91C1C;border-radius:4px;background:#B91C1C;color:#fff;cursor:pointer;font-weight:600">&#11123; Export CSV</button>
-    <span id="oppCount" style="font-size:11px;color:var(--gray3)"></span>
-  </div>
-  <div class="tbl-wrap"><div style="max-height:460px;overflow-y:auto"><table style="font-size:11px">
-    <thead style="position:sticky;top:0;background:var(--white)"><tr><th class="num">#</th><th class="num">Score</th><th>Property</th><th>Submarket</th><th class="num">Units</th><th class="num">Yr</th><th>Owner</th><th>Distress</th><th>Debt</th><th>Why</th></tr></thead>
-    <tbody id="oppBody"></tbody></table></div></div>
 
   <!-- DISTRESSED PROPERTIES -->
   <div class="subsection-title" id="distAnchor" style="margin-top:24px;color:#D6006F">Distressed Properties &mdash; Yardi Matrix</div>
@@ -5965,7 +5949,7 @@ function statsRender(){
   var eras=['Pre-1980','1980s','1990s','2000-2009','2010-2019','2020+'],sr2=document.getElementById('salesStatRow');
   if(sr2){var c2=sr2.querySelectorAll('.pbj-stat-val'),s2=sr2.querySelectorAll('.pbj-stat-sub');if(c2.length>=8){c2[0].textContent=S.length;c2[1].textContent=K(avg(all));eras.forEach(function(e,j){var a=S.filter(function(m){return m.d[3]===e;}).map(function(m){return m.d[5];});if(a.length){c2[2+j].textContent=K(avg(a));s2[2+j].textContent='Range: '+K(Math.min.apply(null,a))+'\u2013'+K(Math.max.apply(null,a));}});}}
 }
-document.addEventListener('DOMContentLoaded',function(){statsRender();asofRender();changesRender();oppRender();refiRender();ownerCardInit();msaSubInit();});
+document.addEventListener('DOMContentLoaded',function(){statsRender();asofRender();refiRender();ownerCardInit();msaSubInit();});
 
 function filterMsaMap(){ if(msaMap) renderMsaMarkers(); }
 function searchMsaMap(){ if(msaMap) renderMsaMarkers(); }
