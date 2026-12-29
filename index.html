@@ -1573,6 +1573,9 @@
     <div class="pbj-stat" style="border-top-color:#0F6E56"><div class="pbj-stat-val">116K</div><div class="pbj-stat-lbl">2020+</div><div class="pbj-stat-sub">27% of units</div></div>
   </div>
 
+  <!-- DISTRESS SUMMARY -->
+  <div id="distStrip" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 12px;padding:10px 12px;border:2px solid #D6006F;border-radius:8px;background:#fff0f7"></div>
+
   <!-- SEARCH + FILTERS -->
   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;align-items:center">
     <input type="text" id="msaSearch" onkeyup="debouncedMsaSearch()" placeholder="&#128269; Search property, address, or owner..." style="font-size:12px;padding:6px 12px;border:1px solid var(--gray2);border-radius:4px;background:var(--white);min-width:240px;flex:1;max-width:340px">
@@ -1589,6 +1592,13 @@
       <option value="300-500">300&ndash;500 units</option>
       <option value="500-99999">500+ units</option>
     </select>
+    <select id="msaDistFilter" onchange="filterMsaMap()" style="font-size:12px;padding:5px 8px;border:1px solid #D6006F;border-radius:4px;background:var(--white);color:#D6006F;font-weight:600">
+      <option value="">Distress: all properties</option>
+      <option value="any">Distressed only</option>
+      <option value="4">Foreclosed (REO)</option><option value="3">Notice of acceleration</option>
+      <option value="2">Loan in arrears</option><option value="1">Loan on watch list</option>
+      <option value="hide">Hide distressed</option>
+    </select>
     <button onclick="resetMsaFilters()" style="font-size:12px;padding:5px 12px;border:1px solid var(--gray2);border-radius:4px;background:var(--white);cursor:pointer;color:var(--gray4)">Reset</button>
     <span id="msaVisible" style="font-size:12px;color:var(--gray3);margin-left:auto"></span>
   </div>
@@ -1601,6 +1611,7 @@
     <span class="map-legend-item"><span class="map-dot" style="background:#2E8BE6"></span>2000&ndash;2009</span>
     <span class="map-legend-item"><span class="map-dot" style="background:#185FA5"></span>2010&ndash;2019</span>
     <span class="map-legend-item"><span class="map-dot" style="background:#0F6E56"></span>2020+</span>
+    <span class="map-legend-item" style="margin-left:8px"><span class="map-dot" style="background:#fff0f7;border:3px solid #D6006F;box-sizing:border-box"></span><b style="color:#D6006F">Distressed (Yardi)</b></span>
     <span class="map-legend-item" style="margin-left:8px;color:var(--gray3)">&#9679; Dot size = unit count</span>
   </div>
 
@@ -1643,6 +1654,13 @@
     <strong>How to use this map</strong>
     Each dot is an apartment community (100+ units) in the Phoenix MSA, colored by decade built and sized by unit count. <strong>Click any dot</strong> to see the property name, address, submarket, year built, unit count, current owner, and last sale info. Use the search box to find a property, address, or owner, the era/size filters to narrow, and the layer control (top-right) to toggle satellite/street. Properties without a recorded owner (typically condos) are excluded.
   </div>
+
+  <!-- DISTRESSED PROPERTIES -->
+  <div class="subsection-title" id="distAnchor" style="margin-top:24px;color:#D6006F">Distressed Properties &mdash; Yardi Matrix</div>
+  <div class="callout" style="margin-top:0">Properties Yardi Matrix flags as distressed, matched to the inventory by location, unit count and name. DSCR and LTV are Yardi estimates and are blank where Yardi has none. Loan is the latest-sale loan amount. Owner and servicer are company names only. Click a row to find it on the map.</div>
+  <div class="tbl-wrap"><table style="font-size:11px">
+    <thead><tr><th>Property</th><th>Submarket</th><th class="num">Units</th><th>Status</th><th class="num">Est. DSCR</th><th class="num">Est. LTV</th><th class="num">Loan</th><th>Yardi owner</th><th>Special servicer</th></tr></thead>
+    <tbody id="distBody"></tbody></table></div>
 
   <!-- BREAKDOWN: BY ERA -->
   <div class="subsection-title" style="margin-top:24px">Inventory Breakdown by Decade Built</div>
@@ -1917,12 +1935,13 @@
       <option value="1990s">1990s</option><option value="2000s">2000-2009</option>
       <option value="2010s">2010-2019</option><option value="2020s">2020+</option>
     </select>
+    <select id="msalogDist" onchange="filterMsaLog()" style="font-size:12px;padding:5px 8px;border:1px solid #D6006F;border-radius:4px;background:var(--white);color:#D6006F;font-weight:600"><option value="">Distress: all</option><option value="any">Distressed only</option></select>
     <button onclick="resetMsaLog()" style="font-size:12px;padding:5px 12px;border:1px solid var(--gray2);border-radius:4px;background:var(--white);cursor:pointer;color:var(--gray4)">Reset</button>
     <span id="msalogCount" style="font-size:12px;color:var(--gray3);margin-left:auto"></span>
   </div>
   <div class="tbl-wrap">
     <table style="font-size:11px">
-      <thead><tr><th>Property</th><th>Address</th><th>City</th><th>Submarket</th><th class="num">Yr Built</th><th class="num">Units</th><th>Owner</th><th class="num">Last Sale</th><th class="num">$/SF</th></tr></thead>
+      <thead><tr><th>Property</th><th>Address</th><th>City</th><th>Submarket</th><th class="num">Yr Built</th><th class="num">Units</th><th>Owner</th><th class="num">Last Sale</th><th class="num">$/SF</th><th>Distress</th></tr></thead>
       <tbody id="msaLogBody"></tbody>
     </table>
   </div>
@@ -5321,6 +5340,32 @@ var MSA=[
 {la:33.335195,ln:-111.714051,d:['Tuscany at Gabriella Pointe','3545 E Warner Rd','Gilbert','East Gilbert',2025,760,'Frankel Family Trust','',0,0,'2020s',0,760000]},
 {la:33.413568,ln:-111.899683,d:['Culdesac Tempe','2025 E Apache Blvd','Tempe','Apache',2023,781,'Culdesac','',0,0,'2020s',0,558400]}
 ];
+// ── Yardi distressed-property overlay (company names only; no contact data) ──
+var DISTRESS=[{"la":33.376632,"ln":-111.963823,"e":[{"s":"Foreclosed (REO)","dscr":null,"ltv":null,"loan":0,"sd":"","sp":0,"own":"Jones Lang LaSalle - REO","svc":"","yn":"Mod at Mills, The","yu":113}]},{"la":33.646671,"ln":-112.06517,"e":[{"s":"Foreclosed (REO)","dscr":0.549,"ltv":0.791,"loan":0,"sd":"","sp":0,"own":"Starwood Capital Group - REO","svc":"","yn":"Jade Ridge","yu":308}]},{"la":33.523798,"ln":-112.189212,"e":[{"s":"Loan - In Arrears","dscr":0.158,"ltv":0.599,"loan":26035000,"sd":"Aug 2021","sp":28500000,"own":"Prism Multifamily Group","svc":"","yn":"Spectra West","yu":200}]},{"la":33.628743,"ln":-112.333043,"e":[{"s":"Loan - On Watch List","dscr":null,"ltv":null,"loan":17600000,"sd":"","sp":0,"own":"Gorman & Company","svc":"KeyCorp Real Estate Capital Markets","yn":"Heritage at Surprise","yu":100}]},{"la":33.438023,"ln":-111.822129,"e":[{"s":"Loan - On Watch List","dscr":1.139,"ltv":0.417,"loan":59289000,"sd":"Aug 2018","sp":55300000,"own":"Priderock Capital Partners","svc":"Wells Fargo","yn":"Glen at Mesa","yu":406}]},{"la":33.524337,"ln":-112.055551,"e":[{"s":"Loan - On Watch List","dscr":null,"ltv":null,"loan":14898000,"sd":"Sep 2020","sp":28650000,"own":"Bridge Investment Group","svc":"CWCapital Asset Management","yn":"Vertu","yu":150}]},{"la":33.377127,"ln":-111.947604,"e":[{"s":"Loan - On Watch List","dscr":1.26,"ltv":null,"loan":33372000,"sd":"Jan 2020","sp":50361111,"own":"Harbor Group International","svc":"","yn":"505 West","yu":334}]},{"la":33.388549,"ln":-111.805927,"e":[{"s":"Loan - On Watch List","dscr":0.721,"ltv":null,"loan":38271000,"sd":"Jan 2021","sp":56400000,"own":"Taurus Investment Holdings","svc":"CWCapital Asset Management","yn":"Indigo Springs","yu":240}]},{"la":33.497161,"ln":-112.129121,"e":[{"s":"Loan - On Watch List","dscr":1.44,"ltv":null,"loan":14200000,"sd":"Dec 2016","sp":9248000,"own":"Buenas Communities","svc":"","yn":"Buenas on Indian School","yu":272}]},{"la":33.389703,"ln":-111.964252,"e":[{"s":"Loan - On Watch List","dscr":1.645,"ltv":null,"loan":52570000,"sd":"May 2018","sp":75100000,"own":"TruAmerica Multifamily","svc":"","yn":"Galleria Palms","yu":424}]},{"la":33.609319,"ln":-112.169959,"e":[{"s":"Loan - On Watch List","dscr":0.819,"ltv":0.51,"loan":17028000,"sd":"Sep 2022","sp":31500000,"own":"La France, Robert","svc":"CWCapital Asset Management","yn":"Glenridge","yu":135}]},{"la":33.459037,"ln":-112.011502,"e":[{"s":"Loan - On Watch List","dscr":null,"ltv":null,"loan":10842000,"sd":"","sp":0,"own":"Atlantic Development & Investments","svc":"","yn":"Coral Gardens","yu":118}]},{"la":33.336008,"ln":-111.853275,"e":[{"s":"Loan - On Watch List","dscr":1.046,"ltv":0.529,"loan":34500000,"sd":"Sep 2020","sp":46025000,"own":"Housing Corporation of America","svc":"","yn":"Homestead Chandler","yu":248}]},{"la":33.556068,"ln":-112.101873,"e":[{"s":"Loan - On Watch List","dscr":0.623,"ltv":null,"loan":42000000,"sd":"Dec 2020","sp":60000000,"own":"Novogradac, Michael J.","svc":"Wells Fargo","yn":"Lumina on 19th","yu":488}]},{"la":33.389831,"ln":-111.941409,"e":[{"s":"Loan - On Watch List","dscr":0.618,"ltv":0.48,"loan":74930000,"sd":"","sp":0,"own":"Tides Equities","svc":"","yn":"Sentry Tempe","yu":515}]},{"la":33.477261,"ln":-112.002469,"e":[{"s":"Loan - On Watch List","dscr":null,"ltv":null,"loan":20895000,"sd":"Jun 2003","sp":13337500,"own":"Affordable Housing Access","svc":"","yn":"Whispering Pines","yu":325}]},{"la":33.611762,"ln":-112.122047,"e":[{"s":"Loan - On Watch List","dscr":1.138,"ltv":null,"loan":10537000,"sd":"Jan 2016","sp":5920000,"own":"Buenas Communities","svc":"CWCapital Asset Management","yn":"Buenas Thunderbird","yu":148}]},{"la":32.876105,"ln":-111.72338,"e":[{"s":"Loan - On Watch List","dscr":null,"ltv":null,"loan":18850000,"sd":"","sp":0,"own":"Friedman, Vanene K.","svc":"","yn":"Colony, The","yu":240}]},{"la":33.386812,"ln":-111.940914,"e":[{"s":"Loan - On Watch List","dscr":0.685,"ltv":null,"loan":65891000,"sd":"Jun 2020","sp":71500000,"own":"FCP","svc":"CWCapital Asset Management","yn":"Sono Tempe","yu":442}]},{"la":33.529285,"ln":-112.113735,"e":[{"s":"Loan - On Watch List","dscr":1.205,"ltv":null,"loan":9049000,"sd":"Feb 2018","sp":6200000,"own":"Buenas Communities","svc":"Wells Fargo","yn":"Buenas Off the Highway","yu":144}]},{"la":33.512131,"ln":-112.049063,"e":[{"s":"Loan - On Watch List","dscr":0.146,"ltv":null,"loan":58530000,"sd":"Dec 2021","sp":0,"own":"InTrust Property Group","svc":"CWCapital Asset Management","yn":"Collins off Colter","yu":525}]},{"la":33.512593,"ln":-112.049593,"e":[{"s":"Loan - On Watch List","dscr":0.146,"ltv":null,"loan":58530000,"sd":"Dec 2021","sp":0,"own":"InTrust Property Group","svc":"CWCapital Asset Management","yn":"Collins off Colter","yu":525}]},{"la":33.504882,"ln":-112.143445,"e":[{"s":"Loan - On Watch List","dscr":null,"ltv":null,"loan":10750000,"sd":"May 2016","sp":5530000,"own":"Walling Properties","svc":"KeyCorp Real Estate Capital Markets","yn":"Alta Vista Village","yu":182}]},{"la":33.526909,"ln":-112.189096,"e":[{"s":"Loan - On Watch List","dscr":null,"ltv":null,"loan":11248000,"sd":"Feb 2019","sp":11505000,"own":"Buenas Communities","svc":"Wells Fargo","yn":"Buenas Casitas on 59th","yu":177}]},{"la":33.326574,"ln":-111.981601,"e":[{"s":"Loan - On Watch List","dscr":1.092,"ltv":0.412,"loan":49323000,"sd":"","sp":0,"own":"ColRich Multifamily","svc":"CWCapital Asset Management","yn":"Rockledge Fairways","yu":310}]},{"la":33.450523,"ln":-112.076786,"e":[{"s":"Notice of Acceleration","dscr":null,"ltv":null,"loan":82580645,"sd":"","sp":0,"own":"X Company, The","svc":"","yn":"X Phoenix Phase II","yu":352},{"s":"Notice of Acceleration","dscr":0.32,"ltv":null,"loan":77419355,"sd":"","sp":0,"own":"X Company, The","svc":"","yn":"X Phoenix","yu":330}]},{"la":33.418188,"ln":-111.919719,"e":[{"s":"Notice of Acceleration","dscr":0.511,"ltv":0.737,"loan":24915000,"sd":"Feb 2022","sp":31080000,"own":"Zhang, Elisa W.","svc":"","yn":"Thrive Tempe","yu":110}]},{"la":33.637964,"ln":-112.198757,"e":[{"s":"Notice of Acceleration","dscr":0.128,"ltv":0.513,"loan":74876000,"sd":"Oct 2020","sp":55000000,"own":"S2 Capital","svc":"","yn":"Jerome","yu":408}]}];
+var DIST_RANK={'Foreclosed (REO)':4,'Notice of Acceleration':3,'Loan - In Arrears':2,'Loan - On Watch List':1};
+var DIST_LBL={'Foreclosed (REO)':'Foreclosed (REO)','Notice of Acceleration':'Notice of Acceleration','Loan - In Arrears':'Loan in arrears','Loan - On Watch List':'Loan on watch list'};
+var DIST_CLR={4:'#8E0038',3:'#C2185B',2:'#E65100',1:'#F9A825'};
+var DIST_BY_NAME={};
+(function(){var m={};DISTRESS.forEach(function(x){m[x.la+'|'+x.ln]=x;});
+  MSA.forEach(function(pt,i){var x=m[pt.la+'|'+pt.ln];if(x){pt.d[13]=x.e;x.i=i;x.sev=Math.max.apply(null,x.e.map(function(e){return DIST_RANK[e.s]||0;}));
+    DIST_BY_NAME[pt.d[0].toLowerCase().replace(/&/g,'and').replace(/\b(the|at|of)\b/g,'').replace(/[^a-z0-9]/g,'')]=x.e[0].s;}});})();
+function distTop(e){var b=e[0];e.forEach(function(x){if((DIST_RANK[x.s]||0)>(DIST_RANK[b.s]||0))b=x;});return b;}
+function distBadge(e){var t=distTop(e),r=DIST_RANK[t.s]||1;return '<span style="display:inline-block;padding:1px 7px;border-radius:9px;font-size:10px;font-weight:700;background:'+DIST_CLR[r]+';color:'+(r===1?'#3a2a00':'#fff')+'">'+DIST_LBL[t.s]+'</span>';}
+function distFmtM(v){return v?'$'+(v/1e6).toFixed(1)+'M':'\u2014';}
+function distBlock(e){
+  var h='<div style="margin-top:8px;padding:8px;border:2px solid #D6006F;border-radius:6px;background:#fff0f7"><div style="font-size:11px;font-weight:800;color:#D6006F;margin-bottom:4px">DISTRESSED &middot; Yardi Matrix</div>';
+  e.forEach(function(x){
+    if(e.length>1)h+='<div style="font-size:10px;color:#555;margin-top:4px">Yardi record: '+x.yn+' ('+x.yu+' units)</div>';
+    h+='<div style="margin:2px 0">'+distBadge([x])+'</div>';
+    h+='<div class="dp-row"><span class="dp-label">Est. DSCR</span><span class="dp-val"'+(x.dscr!=null&&x.dscr<1?' style="color:#C2185B;font-weight:700"':'')+'>'+(x.dscr!=null?x.dscr.toFixed(2)+'x':'\u2014')+'</span></div>';
+    h+='<div class="dp-row"><span class="dp-label">Est. LTV</span><span class="dp-val"'+(x.ltv!=null&&x.ltv>0.75?' style="color:#C2185B;font-weight:700"':'')+'>'+(x.ltv!=null?(x.ltv*100).toFixed(0)+'%':'\u2014')+'</span></div>';
+    h+='<div class="dp-row"><span class="dp-label">Loan (latest sale)</span><span class="dp-val">'+distFmtM(x.loan)+'</span></div>';
+    if(x.sd)h+='<div class="dp-row"><span class="dp-label">Last sale</span><span class="dp-val">'+x.sd+(x.sp?' &middot; '+distFmtM(x.sp):'')+'</span></div>';
+    if(x.own)h+='<div class="dp-row"><span class="dp-label">Yardi owner</span><span class="dp-val">'+x.own+'</span></div>';
+    if(x.svc)h+='<div class="dp-row"><span class="dp-label">Special servicer</span><span class="dp-val">'+x.svc+'</span></div>';});
+  return h+'<div style="font-size:9px;color:#888;margin-top:4px">Estimated by Yardi Matrix; not verified. DSCR below 1.0x or LTV above 75% shown in red.</div></div>';
+}
+
 
 var msaMap=null, msaMarkers=[], msaBuilt=false;
 var debouncedMsaSearch=debounce(function(){ searchMsaMap(); },300);
@@ -5413,6 +5458,7 @@ function msaCard(d){
   if(d[11]) h+='<div class="dp-row"><span class="dp-label">Price/SF</span><span class="dp-val">$'+d[11].toFixed(2)+'/sf</span></div>';
   if(d[12]) h+='<div class="dp-row"><span class="dp-label">Building SF</span><span class="dp-val">'+d[12].toLocaleString()+' sf</span></div>';
   h+='</div>';
+  if(d[13]) h+=distBlock(d[13]);
   h+='<div style="display:flex;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid #eee">';
   h+='<button type="button" class="msa-act" data-act="comps" style="flex:1;font-size:11px;padding:5px 8px;border:1px solid #185FA5;border-radius:4px;background:#185FA5;color:#fff;cursor:pointer;font-weight:600">Find Comps</button>';
   h+='<button type="button" class="msa-act" data-act="export" style="flex:1;font-size:11px;padding:5px 8px;border:1px solid #185FA5;border-radius:4px;background:#fff;color:#185FA5;cursor:pointer;font-weight:600">Export</button>';
@@ -5482,13 +5528,17 @@ function renderMsaMarkers(){
   var eraF=document.getElementById('msaEraFilter').value;
   var sizeF=document.getElementById('msaSizeFilter').value;
   var q=(document.getElementById('msaSearch').value||'').toLowerCase().trim();
+  var distF=(document.getElementById('msaDistFilter')||{}).value||'';
   var shown=0;
   for(var i=0;i<MSA.length;i++){
     var pt=MSA[i]; var d=pt.d;
     if(eraF && d[10]!==eraF) continue;
     if(sizeF){ var sp=sizeF.split('-'); var lo=parseInt(sp[0]),hi=parseInt(sp[1]); if(d[5]<lo||d[5]>=hi) continue; }
     if(q){ var hay=((d[0]||'')+' '+(d[1]||'')+' '+(d[6]||'')).toLowerCase(); if(hay.indexOf(q)===-1) continue; }
+    if(distF){ var ds=d[13]?distTop(d[13]):null;
+      if(distF==='hide'){ if(ds) continue; } else if(!ds) continue; else if(distF!=='any' && d[13].every(function(x){return String(DIST_RANK[x.s])!==distF;})) continue; }
     shown++;
+    if(d[13]){ var rg=L.circleMarker([pt.la,pt.ln],{radius:msaRadius(d[5])+6,fillColor:'#D6006F',fillOpacity:0.18,color:'#D6006F',weight:3,interactive:false}); rg.addTo(msaMap); msaMarkers.push(rg); }
     var mk=L.circleMarker([pt.la,pt.ln],{radius:msaRadius(d[5]),fillColor:eraColor(d[10]),color:'#fff',weight:1,opacity:1,fillOpacity:0.82});
     mk._msaData={d:d,lat:pt.la,lng:pt.ln};
     mk.bindPopup(msaCard(d),{maxWidth:280,autoClose:false,closeOnClick:false});
@@ -5502,12 +5552,34 @@ function renderMsaMarkers(){
   overlayLiveSalesOnMsa();
 }
 
+
+function distRender(){
+  var rows=DISTRESS.slice().sort(function(a,b){return b.sev-a.sev||MSA[b.i].d[5]-MSA[a.i].d[5];});
+  var h='',cnt={4:0,3:0,2:0,1:0},units=0,loan=0;var seen={};
+  rows.forEach(function(x){var d=MSA[x.i].d;cnt[x.sev]++;units+=d[5];
+    x.e.forEach(function(e){if(!seen[e.yn]){seen[e.yn]=1;loan+=e.loan||0;}});
+    var dscr=x.e.map(function(e){return e.dscr!=null?e.dscr.toFixed(2)+'x':'\u2014';}).join(' / '),ltv=x.e.map(function(e){return e.ltv!=null?(e.ltv*100).toFixed(0)+'%':'\u2014';}).join(' / ');
+    var low=x.e.some(function(e){return e.dscr!=null&&e.dscr<1;}),hi=x.e.some(function(e){return e.ltv!=null&&e.ltv>0.75;});
+    h+='<tr style="cursor:pointer" onclick="distFocus('+x.i+')"><td class="bold">'+d[0]+(x.e.length>1?' <span style="font-size:9px;color:#888">('+x.e.length+' Yardi records)</span>':'')+'</td><td style="font-size:10px">'+d[3]+'</td><td class="num">'+d[5].toLocaleString()+'</td><td>'+x.e.map(function(e){return distBadge([e]);}).join(' ')+'</td><td class="num"'+(low?' style="color:#C2185B;font-weight:700"':'')+'>'+dscr+'</td><td class="num"'+(hi?' style="color:#C2185B;font-weight:700"':'')+'>'+ltv+'</td><td class="num">'+x.e.map(function(e){return distFmtM(e.loan);}).join(' / ')+'</td><td style="font-size:10px">'+x.e.map(function(e){return e.own||'\u2014';}).join(' / ')+'</td><td style="font-size:10px">'+x.e.map(function(e){return e.svc||'\u2014';}).join(' / ')+'</td></tr>';});
+  var tb=document.getElementById('distBody');if(tb)tb.innerHTML=h;
+  var chip=function(r,lbl){return '<span style="font-size:11px"><b style="color:'+(r===1?'#9a6a00':DIST_CLR[r])+';font-size:15px">'+cnt[r]+'</b> '+lbl+'</span>';};
+  var st=document.getElementById('distStrip');
+  if(st)st.innerHTML='<span style="font-size:12px;font-weight:800;color:#D6006F">DISTRESSED (Yardi)</span><span style="font-size:11px"><b style="font-size:15px">'+rows.length+'</b> properties &middot; <b style="font-size:15px">'+units.toLocaleString()+'</b> units &middot; <b style="font-size:15px">$'+(loan/1e6).toFixed(0)+'M</b> latest-sale loans</span>'+chip(4,'REO')+chip(3,'notice of acceleration')+chip(2,'in arrears')+chip(1,'watch list')+'<a href="#" onclick="document.getElementById(\'msaDistFilter\').value=\'any\';filterMsaMap();return false" style="font-size:11px;color:#D6006F;font-weight:700;margin-left:auto">Show only on map</a><a href="#" onclick="document.getElementById(\'distAnchor\').scrollIntoView({behavior:\'smooth\'});return false" style="font-size:11px;color:#D6006F;font-weight:700">View list</a>';
+}
+document.addEventListener('DOMContentLoaded',distRender);
+function distFocus(i){
+  var pt=MSA[i];document.getElementById('msaMap').scrollIntoView({behavior:'smooth',block:'center'});
+  if(!msaMap)return;document.getElementById('msaDistFilter').value='';renderMsaMarkers();
+  msaMap.setView([pt.la,pt.ln],15);
+  for(var k=0;k<msaMarkers.length;k++){if(msaMarkers[k]._msaData&&msaMarkers[k]._msaData.d===pt.d){msaMarkers[k].openPopup();break;}}
+}
 function filterMsaMap(){ if(msaMap) renderMsaMarkers(); }
 function searchMsaMap(){ if(msaMap) renderMsaMarkers(); }
 function resetMsaFilters(){
   document.getElementById('msaSearch').value='';
   document.getElementById('msaEraFilter').value='';
   document.getElementById('msaSizeFilter').value='';
+  document.getElementById('msaDistFilter').value='';
   if(msaMap) renderMsaMarkers();
 }
 
@@ -9180,15 +9252,17 @@ function populateMsaLog(){
   if(!tbody) return;
   var q=(document.getElementById('msalogSearch').value||'').toLowerCase().trim();
   var eraF=document.getElementById('msalogEra').value;
+  var logDist=(document.getElementById('msalogDist')||{}).value;
   var h=''; var n=0;
   // sort by units desc
   var sorted=MSA.slice().sort(function(a,b){return b.d[5]-a.d[5];});
   for(var i=0;i<sorted.length;i++){
     var d=sorted[i].d;
     if(eraF && d[10]!==eraF) continue;
+    if(logDist && !d[13]) continue;
     if(q){ var hay=((d[0]||'')+' '+(d[1]||'')+' '+(d[6]||'')).toLowerCase(); if(hay.indexOf(q)===-1) continue; }
     n++;
-    h+='<tr>'
+    h+='<tr'+(d[13]?' style="background:#fff0f7"':'')+'>'
       +'<td class="bold">'+(d[0]||'\u2014')+'</td>'
       +'<td style="font-size:10px">'+(d[1]||'')+'</td>'
       +'<td style="font-size:10px">'+(d[2]||'')+'</td>'
@@ -9198,9 +9272,10 @@ function populateMsaLog(){
       +'<td style="font-size:10px">'+(d[6]||'\u2014')+'</td>'
       +'<td class="num" style="font-size:10px;white-space:nowrap">'+(d[7]||'\u2014')+'</td>'
       +'<td class="num">'+(d[11]?'$'+d[11].toFixed(2):'\u2014')+'</td>'
+      +'<td>'+(d[13]?distBadge(d[13]):'')+'</td>'
       +'</tr>';
   }
-  tbody.innerHTML=h||'<tr><td colspan="9" style="text-align:center;color:#888;padding:20px">No results</td></tr>';
+  tbody.innerHTML=h||'<tr><td colspan="10" style="text-align:center;color:#888;padding:20px">No results</td></tr>';
   var rc=document.getElementById('msalogCount');
   if(rc) rc.textContent=n.toLocaleString()+' of '+MSA.length.toLocaleString()+' properties shown';
 }
@@ -9208,6 +9283,7 @@ function filterMsaLog(){ populateMsaLog(); }
 function resetMsaLog(){
   document.getElementById('msalogSearch').value='';
   document.getElementById('msalogEra').value='';
+  document.getElementById('msalogDist').value='';
   populateMsaLog();
 }
 
@@ -10334,7 +10410,7 @@ function luEsc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').re
 function luExitRender(){
   var g=document.getElementById('luExitGrp');if(!g)return;g=g.value;var list=LU_X[g]||[],h='';
   list.forEach(function(x){var r=x.r,c=x.c;
-    h+='<tr><td class="bold">'+r.n+'</td><td>'+(x.own?luEsc(x.own):'<span style="color:var(--gray3)">Not confirmed</span>')+'</td><td>'+r.s+'</td><td>'+r.u+'</td><td>'+luYM(r.cd)+'</td><td>'+(x.held==null?'&mdash;':x.held+' mo')+'</td><td class="bold">'+(c.cur==null?'&mdash;':c.cur.toFixed(1)+'%')+'</td><td>'+(c.st==='recent'?'Just stabilized ('+luMonLabel(c.cross)+')':(c.st==='stabilized'?'Yes':(c.st==='approaching'?'Not yet':'&mdash;')))+'</td><td>'+(x.sale?luEsc(x.sale[0])+(x.sale[1]?' &middot; $'+(x.sale[1]/1e6).toFixed(1)+'M':''):'None on record')+'</td><td>'+(x.note?luEsc(x.note):'&mdash;')+'</td></tr>';});
+    h+='<tr><td class="bold">'+r.n+'</td><td>'+(x.own?luEsc(x.own):'<span style="color:var(--gray3)">Not confirmed</span>')+'</td><td>'+r.s+'</td><td>'+r.u+'</td><td>'+luYM(r.cd)+'</td><td>'+(x.held==null?'&mdash;':x.held+' mo')+'</td><td class="bold">'+(c.cur==null?'&mdash;':c.cur.toFixed(1)+'%')+'</td><td>'+(c.st==='recent'?'Just stabilized ('+luMonLabel(c.cross)+')':(c.st==='stabilized'?'Yes':(c.st==='approaching'?'Not yet':'&mdash;')))+'</td><td>'+(x.sale?luEsc(x.sale[0])+(x.sale[1]?' &middot; $'+(x.sale[1]/1e6).toFixed(1)+'M':''):'None on record')+'</td><td>'+(function(){var ds=(typeof DIST_BY_NAME!=='undefined')?DIST_BY_NAME[luNz(r.n)]:null,t=[];if(ds)t.push('<b style="color:#D6006F">Distressed: '+luEsc(ds)+'</b>');if(x.note)t.push(luEsc(x.note));return t.length?t.join('<br>'):'&mdash;';})()+'</td></tr>';});
   document.querySelector('#luExit tbody').innerHTML=h||'<tr><td colspan="10">None.</td></tr>';
   var ct=document.getElementById('luExitCount');if(ct)ct.textContent=list.length+' properties, '+list.reduce(function(a,x){return a+x.r.u;},0).toLocaleString()+' units';
 }
